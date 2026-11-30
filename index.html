@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>음파의 간섭 가상 실험 | 고2 역학과 에너지</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- KaTeX CSS & JS (전면 수식 렌더링용) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 커스텀 슬라이더 스타일 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #4338ca;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+    }
+
+    /* 캔버스 위 KaTeX 라벨 오버레이 */
+    .canvas-katex-label {
+      position: absolute;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      line-height: 1.2;
+      white-space: nowrap;
+      user-select: none;
+      z-index: 10;
+      transition: opacity 0.15s ease;
+    }
+
+    /* 스크롤바 정돈 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 영역 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 타이틀 및 교과서 단원 정보 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- 음파 아이콘 SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 text-xs font-semibold bg-indigo-50 text-indigo-700 rounded-md border border-indigo-100">
+              Ⅲ-04 음파의 간섭 · 해 보기 활동
+            </span>
+            <span class="text-xs text-slate-500 hidden sm:inline">스마트 기기를 이용한 파동의 간섭 현상 확인하기</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
+            두 스피커에서 나오는 음파의 간섭 가상 실험
+          </h1>
+        </div>
+      </div>
+
+      <!-- 마스터 제어 버튼 (소리 켜기/끄기, 재생/일시정지, 초기화) -->
+      <div class="flex items-center gap-2">
+        <button id="btn-audio" type="button"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all shadow-xs bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 cursor-pointer">
+          <span id="audio-icon">🔇</span>
+          <span id="audio-text">소리 켜기</span>
+        </button>
+
+        <button id="btn-play" type="button"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-all shadow-xs cursor-pointer">
+          <span id="play-icon">⏸</span>
+          <span id="play-text">일시정지</span>
+        </button>
+
+        <button id="btn-reset" type="button"
+          class="px-3 py-2 rounded-xl text-sm font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition-all cursor-pointer"
+          title="교과서 기본 조건으로 초기화">
+          초기화
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 2단 대시보드 영역 -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- 좌측: 2D 파동장 시뮬레이션 영역 (7컬럼 ~ 약 60%) -->
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <!-- 시뮬레이션 캔버스 카드 -->
+      <div class="bg-slate-900 rounded-2xl shadow-md border border-slate-800 overflow-hidden flex flex-col">
+        <!-- 캔버스 상단 툴바: 시각화 레이어 토글 및 이동 모드 -->
+        <div class="bg-slate-800/90 px-4 py-2.5 border-b border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
+          <div class="flex items-center gap-3 flex-wrap">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input type="checkbox" id="chk-wavefronts" checked class="rounded text-indigo-500 focus:ring-0 bg-slate-700 border-slate-600">
+              <span>동심원 파면</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input type="checkbox" id="chk-heatmap" checked class="rounded text-indigo-500 focus:ring-0 bg-slate-700 border-slate-600">
+              <span>간섭 무늬(배·마디)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input type="checkbox" id="chk-paths" checked class="rounded text-indigo-500 focus:ring-0 bg-slate-700 border-slate-600">
+              <span>경로선($r_1, r_2$)</span>
+            </label>
+          </div>
+
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 cursor-pointer select-none font-medium">
+            <input type="checkbox" id="chk-lock-y" checked class="rounded text-indigo-500 focus:ring-0">
+            <span>교과서 수평 이동($y$ 고정)</span>
+          </label>
+        </div>
+
+        <!-- 2D Top-View 캔버스 & KaTeX 오버레이 컨테이너 -->
+        <div id="canvas-container" class="relative w-full aspect-[4/3] sm:aspect-[16/11] bg-slate-950 touch-none select-none cursor-grab active:cursor-grabbing">
+          <canvas id="simCanvas" class="w-full h-full block"></canvas>
+
+          <!-- 캔버스 위 KaTeX 오버레이 라벨들 -->
+          <div id="label-s1" class="canvas-katex-label bg-slate-900/85 text-sky-300 border border-sky-500/40 font-semibold shadow-sm"></div>
+          <div id="label-s2" class="canvas-katex-label bg-slate-900/85 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm"></div>
+          <div id="label-p" class="canvas-katex-label bg-amber-500/95 text-slate-950 font-bold shadow-md"></div>
+          <div id="label-r1" class="canvas-katex-label bg-slate-900/80 text-sky-200 text-xs"></div>
+          <div id="label-r2" class="canvas-katex-label bg-slate-900/80 text-emerald-200 text-xs"></div>
+
+          <!-- 우측 하단 범례 오버레이 -->
+          <div class="absolute bottom-3 right-3 bg-slate-900/85 backdrop-blur-xs border border-slate-700/80 rounded-xl px-3 py-2 text-[11px] text-slate-300 pointer-events-none flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-xs bg-amber-500/80 inline-block"></span>
+              <span>보강 간섭 영역 (소리 큼)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-xs bg-slate-900 border border-slate-600 inline-block"></span>
+              <span>상쇄 간섭 영역 (소리 작음)</span>
+            </div>
+            <div class="text-slate-400 mt-0.5">💡 관찰자($P$)를 드래그하거나 방향키($\leftarrow, \rightarrow$)로 이동</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 교과서 탐구 활동 안내 및 정리 카드 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+            교과서 활동 과정 및 정리하기
+          </h2>
+          <button id="btn-toggle-answer" type="button"
+            class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors cursor-pointer">
+            탐구 결과 설명 보기
+          </button>
+        </div>
+
+        <ol class="text-xs sm:text-sm text-slate-600 space-y-1 list-decimal list-inside leading-relaxed">
+          <li>두 스피커($S_1, S_2$) 사이의 거리를 $d = 1.00\text{ m}$로 두고, 일정한 진동수($f$)의 소리를 발생시킨다.</li>
+          <li>두 스피커 중앙에서 수직으로 $y = 1.00\text{ m}$ 떨어진 지점에서 시작하여 좌우($x$축)로 이동하며 소리 크기를 비교한다.</li>
+        </ol>
+
+        <div id="answer-box" class="hidden mt-3 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs sm:text-sm text-slate-700 space-y-2 leading-relaxed">
+          <p class="font-semibold text-indigo-900">
+            Q. 두 스피커에서 나오는 소리가 위치에 따라 다르게 들리는 현상을 파동의 간섭으로 설명해 보자.
+          </p>
+          <p>
+            두 스피커에서 나온 같은 진동수의 음파가 중첩될 때, 관찰자 위치에 따른 <strong>경로차($\Delta r = |r_1 - r_2|$)</strong>에 의해 간섭 현상이 일어난다.
+          </p>
+          <ul class="list-disc list-inside space-y-1 text-slate-700">
+            <li><strong>보강 간섭:</strong> $\Delta r = m\lambda \;\; (m = 0, 1, 2, \dots)$인 지점에서는 두 음파의 마루와 마루(또는 골과 골)가 만나 진폭이 커지므로 소리가 <strong>크게</strong> 들린다.</li>
+            <li><strong>상쇄 간섭:</strong> $\Delta r = \left(m + \frac{1}{2}\right)\lambda \;\; (m = 0, 1, 2, \dots)$인 지점에서는 한 음파의 마루와 다른 음파의 골이 만나 진폭이 작아지므로 소리가 <strong>작게(거의 들리지 않게)</strong> 들린다.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측: 물리량 제어 및 실시간 계측 패널 (5컬럼 ~ 약 40%) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- 1. 실시간 계측 결과 보드 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-800">실시간 물리량 및 간섭 상태 계측</h2>
+          <span id="interference-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+            보강 간섭 (소리 큼)
+          </span>
+        </div>
+
+        <!-- KaTeX 동적 수치 그리드 -->
+        <div class="grid grid-cols-2 gap-2.5 mb-3.5">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[11px] text-slate-500 mb-0.5">음파의 파장 ($\lambda = \frac{v}{f}$)</div>
+            <div id="val-lambda" class="text-sm sm:text-base font-bold text-slate-900"></div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[11px] text-slate-500 mb-0.5">반파장 ($\frac{\lambda}{2}$)</div>
+            <div id="val-half-lambda" class="text-sm sm:text-base font-bold text-slate-900"></div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[11px] text-slate-500 mb-0.5">각 스피커까지의 거리 ($r_1, r_2$)</div>
+            <div id="val-distances" class="text-xs sm:text-sm font-semibold text-slate-800"></div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
+            <div class="text-[11px] text-indigo-700 font-medium mb-0.5">경로차 ($\Delta r = |r_1 - r_2|$)</div>
+            <div id="val-delta-r" class="text-sm sm:text-base font-bold text-indigo-950"></div>
+          </div>
+        </div>
+
+        <!-- 상대 소리 진폭(크기) 게이지 & 파동 중첩 시각화 -->
+        <div class="p-3 rounded-xl bg-slate-900 text-white">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-slate-300 font-medium">관찰자 위치 합성 진폭 비율 ($A_{\text{합성}} / A_{\max}$)</span>
+            <span id="val-amp-percent" class="font-bold text-amber-400"></span>
+          </div>
+          <!-- 진폭 게이지 바 -->
+          <div class="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden mb-3">
+            <div id="amp-bar" class="h-full bg-gradient-to-r from-indigo-400 via-amber-400 to-rose-400 transition-all duration-75" style="width: 100%;"></div>
+          </div>
+
+          <!-- 두 음파의 중첩 미니 캔버스 -->
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+            <span>관찰자 위치에서의 파동 중첩 모습</span>
+            <div class="flex items-center gap-2.5">
+              <span class="flex items-center gap-1"><i class="w-2.5 h-0.5 bg-sky-400 inline-block"></i>$S_1$</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-0.5 bg-emerald-400 inline-block"></i>$S_2$</span>
+              <span class="flex items-center gap-1 text-amber-300 font-semibold"><i class="w-3 h-0.5 bg-amber-400 inline-block"></i>합성파</span>
+            </div>
+          </div>
+          <canvas id="waveSuperpositionCanvas" class="w-full h-16 rounded-lg bg-slate-950/90 border border-slate-800 block"></canvas>
+        </div>
+      </div>
+
+      <!-- 2. 물리량 조절 컨트롤 패널 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col gap-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-sm font-bold text-slate-800">실험 변인 조절</h2>
+          <!-- 수업용 빠른 프리셋 -->
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-preset="default" class="preset-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 transition-colors cursor-pointer">
+              교과서 기본
+            </button>
+            <button type="button" data-preset="high-freq" class="preset-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 transition-colors cursor-pointer">
+              진동수 2배
+            </button>
+            <button type="button" data-preset="wide-d" class="preset-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 transition-colors cursor-pointer">
+              간격 2배
+            </button>
+          </div>
+        </div>
+
+        <!-- 관찰자 수평 위치 x (가장 자주 조작하므로 최상단 배치) -->
+        <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="slider-x" class="text-xs sm:text-sm font-bold text-slate-800">
+              관찰자 수평 위치 ($x$)
+            </label>
+            <div class="flex items-center gap-1">
+              <button type="button" id="btn-x-minus" class="px-2 py-0.5 text-xs font-bold rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer" title="왼쪽으로 0.01m 이동">◀</button>
+              <span id="disp-x" class="text-xs sm:text-sm font-bold text-indigo-700 min-w-[76px] text-center"></span>
+              <button type="button" id="btn-x-plus" class="px-2 py-0.5 text-xs font-bold rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer" title="오른쪽으로 0.01m 이동">▶</button>
+            </div>
+          </div>
+          <input type="range" id="slider-x" min="-2.00" max="2.00" step="0.01" value="0.00">
+        </div>
+
+        <!-- 관찰자 수직 거리 y -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="slider-y" class="text-xs sm:text-sm font-medium text-slate-700">
+              관찰자 수직 거리 ($y$)
+            </label>
+            <span id="disp-y" class="text-xs sm:text-sm font-bold text-slate-900"></span>
+          </div>
+          <input type="range" id="slider-y" min="0.30" max="2.40" step="0.05" value="1.00">
+        </div>
+
+        <!-- 두 스피커 간격 d -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="slider-d" class="text-xs sm:text-sm font-medium text-slate-700">
+              두 스피커 사이의 간격 ($d$)
+            </label>
+            <span id="disp-d" class="text-xs sm:text-sm font-bold text-slate-900"></span>
+          </div>
+          <input type="range" id="slider-d" min="0.20" max="2.50" step="0.05" value="1.00">
+        </div>
+
+        <!-- 음원의 진동수 f -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="slider-f" class="text-xs sm:text-sm font-medium text-slate-700">
+              소리의 진동수 ($f$)
+            </label>
+            <span id="disp-f" class="text-xs sm:text-sm font-bold text-slate-900"></span>
+          </div>
+          <input type="range" id="slider-f" min="200" max="1700" step="10" value="680">
+        </div>
+
+        <!-- 음속 v -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="slider-v" class="text-xs sm:text-sm font-medium text-slate-700">
+              소리의 속력 ($v$)
+            </label>
+            <span id="disp-v" class="text-xs sm:text-sm font-bold text-slate-900"></span>
+          </div>
+          <input type="range" id="slider-v" min="330" max="355" step="1" value="340">
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * [음파의 간섭 가상 실험] 단일 파일 애플리케이션 스크립트
+     * - 교육과정: 고등학교 물리학 (역학과 에너지 - Ⅲ-04 음파의 간섭)
+     * ============================================================================
+     */
+
+    // 1. 시뮬레이션 상태 (State)
+    const state = {
+      d: 1.00,          // 두 스피커 간격 (m)
+      f: 680,           // 진동수 (Hz)
+      v: 340,           // 음속 (m/s)
+      x: 0.00,          // 관찰자 x좌표 (m)
+      y: 1.00,          // 관찰자 y좌표 (m)
+      isPlaying: true,  // 애니메이션 재생 여부
+      isAudioOn: false, // 오디오 출력 활성화 여부
+      lockY: true,      // 교과서 수평 이동 모드(y 고정)
+      showWavefronts: true,
+      showHeatmap: true,
+      showPaths: true,
+      phaseTime: 0,     // 시각적 파동 진행 위상 시간
+      heatmapDirty: true // 히트맵 재계산 플래그
+    };
+
+    // 물리 공간 뷰포트 범위 (미터 단위)
+    const WORLD_BOUNDS = {
+      xMin: -2.2,
+      xMax: 2.2,
+      yMin: -0.25,
+      yMax: 2.65
+    };
+
+    // 2. KaTeX 렌더링 유틸리티 (중복 렌더링 방지를 위한 캐시 포함)
+    const katexCache = new Map();
+    function renderMath(elementId, latexString) {
+      const el = typeof elementId === 'string' ? document.getElementById(elementId) : elementId;
+      if (!el) return;
+      if (katexCache.get(el) === latexString) return;
+      katexCache.set(el, latexString);
+
+      if (window.katex) {
+        try {
+          window.katex.render(latexString, el, {
+            throwOnError: false,
+            displayMode: false
+          });
+        } catch (err) {
+          el.textContent = latexString;
+        }
+      } else {
+        el.textContent = latexString;
+      }
+    }
+
+    // 3. 물리 연산 엔진 (PhysicsEngine)
+    function computePhysics() {
+      const lambda = state.v / state.f;         // 파장 λ = v / f
+      const halfLambda = lambda / 2;            // 반파장 λ / 2
+
+      // 두 스피커 좌표: S1(-d/2, 0), S2(+d/2, 0)
+      const s1x = -state.d / 2;
+      const s2x = state.d / 2;
+
+      // 관찰자 P(x, y)까지의 직선 거리 r1, r2
+      const r1 = Math.hypot(state.x - s1x, state.y);
+      const r2 = Math.hypot(state.x - s2x, state.y);
+
+      // 경로차 Δr = |r1 - r2|
+      const deltaR = Math.abs(r1 - r2);
+
+      // 반파장의 몇 배인지 계산 (k = Δr / (λ/2))
+      const halfWaveRatio = deltaR / halfLambda;
+      const waveRatio = deltaR / lambda;
+
+      // 상대 합성 진폭 비율 (0 ~ 1): |cos(π * Δr / λ)|
+      const relAmp = Math.abs(Math.cos((Math.PI * deltaR) / lambda));
+
+      // 간섭 상태 판별 (반파장의 짝수배 vs 홀수배)
+      const nearestInt = Math.round(halfWaveRatio);
+      const diffFromInt = Math.abs(halfWaveRatio - nearestInt);
+      let status = 'intermediate'; // 'constructive' | 'destructive' | 'intermediate'
+
+      if (diffFromInt <= 0.14) {
+        if (nearestInt % 2 === 0) {
+          status = 'constructive'; // 짝수배: 보강 간섭
+        } else {
+          status = 'destructive';  // 홀수배: 상쇄 간섭
+        }
+      }
+
+      return {
+        lambda,
+        halfLambda,
+        s1x,
+        s2x,
+        r1,
+        r2,
+        deltaR,
+        halfWaveRatio,
+        waveRatio,
+        relAmp,
+        status
+      };
+    }
+
+    // 4. Web Audio API 소리 합성 엔진 (SoundEngine)
+    const SoundEngine = {
+      ctx: null,
+      osc: null,
+      gainNode: null,
+      compressor: null,
+
+      init() {
+        if (this.ctx) return;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioContextClass();
+
+        this.osc = this.ctx.createOscillator();
+        this.osc.type = 'sine';
+        this.osc.frequency.setValueAtTime(state.f, this.ctx.currentTime);
+
+        this.gainNode = this.ctx.createGain();
+        this.gainNode.gain.setValueAtTime(0, this.ctx.currentTime);
+
+        // 청력 보호용 컴프레서
+        this.compressor = this.ctx.createDynamicsCompressor();
+        this.compressor.threshold.setValueAtTime(-18, this.ctx.currentTime);
+        this.compressor.knee.setValueAtTime(12, this.ctx.currentTime);
+        this.compressor.ratio.setValueAtTime(8, this.ctx.currentTime);
+
+        this.osc.connect(this.gainNode);
+        this.gainNode.connect(this.compressor);
+        this.compressor.connect(this.ctx.destination);
+
+        this.osc.start();
+      },
+
+      toggle() {
+        if (!this.ctx) {
+          this.init();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        state.isAudioOn = !state.isAudioOn;
+        this.updateSound();
+        updateAudioButtonUI();
+      },
+
+      updateSound() {
+        if (!this.ctx || !this.osc || !this.gainNode) return;
+        const now = this.ctx.currentTime;
+
+        // 진동수 부드럽게 반영
+        this.osc.frequency.setTargetAtTime(state.f, now, 0.015);
+
+        if (!state.isAudioOn || !state.isPlaying) {
+          this.gainNode.gain.setTargetAtTime(0, now, 0.02);
+          return;
+        }
+
+        const phys = computePhysics();
+        // 최대 음량을 0.22로 제한하여 쾌적한 청취 유지, 상쇄 지점에서는 거의 무음(0.002)
+        const maxGain = 0.22;
+        const targetGain = Math.max(0.001, maxGain * phys.relAmp);
+        this.gainNode.gain.setTargetAtTime(targetGain, now, 0.015);
+      }
+    };
+
+    // 5. 2D 파동장 캔버스 및 오프스크린 히트맵 렌더러
+    const simCanvas = document.getElementById('simCanvas');
+    const simCtx = simCanvas.getContext('2d');
+    const offscreenCanvas = document.createElement('canvas');
+    const offscreenCtx = offscreenCanvas.getContext('2d');
+
+    const waveSupCanvas = document.getElementById('waveSuperpositionCanvas');
+    const waveSupCtx = waveSupCanvas.getContext('2d');
+
+    let canvasCssWidth = 0;
+    let canvasCssHeight = 0;
+
+    // 물리 좌표(m) -> 캔버스 CSS 픽셀 좌표 변환
+    function worldToScreen(wx, wy) {
+      const xRatio = (wx - WORLD_BOUNDS.xMin) / (WORLD_BOUNDS.xMax - WORLD_BOUNDS.xMin);
+      // y축은 위쪽이 양수(+)가 되도록 반전
+      const yRatio = 1 - (wy - WORLD_BOUNDS.yMin) / (WORLD_BOUNDS.yMax - WORLD_BOUNDS.yMin);
+      return {
+        px: xRatio * canvasCssWidth,
+        py: yRatio * canvasCssHeight
+      };
+    }
+
+    // 캔버스 CSS 픽셀 좌표 -> 물리 좌표(m) 변환
+    function screenToWorld(px, py) {
+      const wx = WORLD_BOUNDS.xMin + (px / canvasCssWidth) * (WORLD_BOUNDS.xMax - WORLD_BOUNDS.xMin);
+      const wy = WORLD_BOUNDS.yMin + (1 - py / canvasCssHeight) * (WORLD_BOUNDS.yMax - WORLD_BOUNDS.yMin);
+      return { wx, wy };
+    }
+
+    // 반응형 캔버스 해상도 동기화
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // 메인 시뮬레이션 캔버스
+      const rect = simCanvas.getBoundingClientRect();
+      canvasCssWidth = rect.width;
+      canvasCssHeight = rect.height;
+      simCanvas.width = Math.max(1, Math.floor(canvasCssWidth * dpr));
+      simCanvas.height = Math.max(1, Math.floor(canvasCssHeight * dpr));
+      simCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 오프스크린 히트맵 캔버스 (성능을 위해 절반 해상도)
+      offscreenCanvas.width = Math.max(1, Math.floor(canvasCssWidth * 0.5));
+      offscreenCanvas.height = Math.max(1, Math.floor(canvasCssHeight * 0.5));
+      state.heatmapDirty = true;
+
+      // 합성파 미니 캔버스
+      const supRect = waveSupCanvas.getBoundingClientRect();
+      waveSupCanvas.width = Math.max(1, Math.floor(supRect.width * dpr));
+      waveSupCanvas.height = Math.max(1, Math.floor(supRect.height * dpr));
+      waveSupCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // 간섭 무늬(배선·마디선) 히트맵 오프스크린 사전 렌더링
+    function renderHeatmapOffscreen() {
+      const w = offscreenCanvas.width;
+      const h = offscreenCanvas.height;
+      if (w <= 0 || h <= 0) return;
+
+      const imgData = offscreenCtx.createImageData(w, h);
+      const data = imgData.data;
+
+      const lambda = state.v / state.f;
+      const s1x = -state.d / 2;
+      const s2x = state.d / 2;
+      const xSpan = WORLD_BOUNDS.xMax - WORLD_BOUNDS.xMin;
+      const ySpan = WORLD_BOUNDS.yMax - WORLD_BOUNDS.yMin;
+
+      for (let py = 0; py < h; py++) {
+        const wy = WORLD_BOUNDS.yMin + (1 - py / h) * ySpan;
+        const wySq = wy * wy;
+
+        for (let px = 0; px < w; px++) {
+          const wx = WORLD_BOUNDS.xMin + (px / w) * xSpan;
+
+          const r1 = Math.sqrt((wx - s1x) * (wx - s1x) + wySq);
+          const r2 = Math.sqrt((wx - s2x) * (wx - s2x) + wySq);
+          const deltaR = Math.abs(r1 - r2);
+
+          // 보강 정도 (0 ~ 1)
+          const amp = Math.abs(Math.cos((Math.PI * deltaR) / lambda));
+          const intensity = Math.pow(amp, 1.8); // 대비 강조
+
+          const idx = (py * w + px) * 4;
+          // 배경 딥 네이비(#090d16) 위에 보강 영역을 앰버/오렌지빛으로 표현
+          data[idx]     = Math.round(12 + intensity * 215); // R
+          data[idx + 1] = Math.round(18 + intensity * 115); // G
+          data[idx + 2] = Math.round(36 + intensity * 25);  // B
+          data[idx + 3] = 255;
+        }
+      }
+
+      offscreenCtx.putImageData(imgData, 0, 0);
+      state.heatmapDirty = false;
+    }
+
+    // 메인 2D 파동장 프레임 렌더링
+    function drawSimulation() {
+      if (canvasCssWidth <= 0 || canvasCssHeight <= 0) return;
+
+      const phys = computePhysics();
+
+      // 1. 배경 또는 히트맵 그리기
+      if (state.showHeatmap) {
+        if (state.heatmapDirty) {
+          renderHeatmapOffscreen();
+        }
+        simCtx.drawImage(offscreenCanvas, 0, 0, canvasCssWidth, canvasCssHeight);
+      } else {
+        simCtx.fillStyle = '#090d16';
+        simCtx.fillRect(0, 0, canvasCssWidth, canvasCssHeight);
+      }
+
+      // 2. 격자 눈금 (0.5m 간격) 및 중앙 기준선
+      simCtx.save();
+      simCtx.lineWidth = 1;
+      simCtx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+
+      for (let gx = -2.0; gx <= 2.001; gx += 0.5) {
+        const { px } = worldToScreen(gx, 0);
+        simCtx.beginPath();
+        simCtx.moveTo(px, 0);
+        simCtx.lineTo(px, canvasCssHeight);
+        simCtx.stroke();
+      }
+      for (let gy = 0.0; gy <= 2.501; gy += 0.5) {
+        const { py } = worldToScreen(0, gy);
+        simCtx.beginPath();
+        simCtx.moveTo(0, py);
+        simCtx.lineTo(canvasCssWidth, py);
+        simCtx.stroke();
+      }
+
+      // 중앙 수직 이등분선 (x = 0) 점선
+      const centerTop = worldToScreen(0, WORLD_BOUNDS.yMax);
+      const centerBottom = worldToScreen(0, WORLD_BOUNDS.yMin);
+      simCtx.setLineDash([5, 5]);
+      simCtx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      simCtx.beginPath();
+      simCtx.moveTo(centerTop.px, centerTop.py);
+      simCtx.lineTo(centerBottom.px, centerBottom.py);
+      simCtx.stroke();
+      simCtx.restore();
+
+      const pS1 = worldToScreen(phys.s1x, 0);
+      const pS2 = worldToScreen(phys.s2x, 0);
+      const pObs = worldToScreen(state.x, state.y);
+
+      // 픽셀당 미터 비율 계산 (원호 반지름 변환용)
+      const pxPerMeterX = canvasCssWidth / (WORLD_BOUNDS.xMax - WORLD_BOUNDS.xMin);
+      const pxPerMeterY = canvasCssHeight / (WORLD_BOUNDS.yMax - WORLD_BOUNDS.yMin);
+
+      // 3. 동심원 파면 애니메이션 (마루: 밝은 실선, 골: 어두운 점선)
+      if (state.showWavefronts) {
+        const maxDist = 4.5; // 최대 반경 (m)
+        const waveOffset = (state.phaseTime * phys.lambda) % phys.lambda;
+
+        simCtx.save();
+        for (let r = waveOffset; r < maxDist; r += phys.lambda) {
+          if (r <= 0.02) continue;
+          const rx = r * pxPerMeterX;
+          const ry = r * pxPerMeterY;
+
+          // 마루 (실선)
+          simCtx.setLineDash([]);
+          simCtx.lineWidth = 1.4;
+          simCtx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
+          simCtx.beginPath();
+          simCtx.ellipse(pS1.px, pS1.py, rx, ry, 0, 0, Math.PI * 2);
+          simCtx.stroke();
+
+          simCtx.strokeStyle = 'rgba(110, 231, 183, 0.42)';
+          simCtx.beginPath();
+          simCtx.ellipse(pS2.px, pS2.py, rx, ry, 0, 0, Math.PI * 2);
+          simCtx.stroke();
+
+          // 골 (반파장 뒤, 얇은 점선)
+          const rTrough = r - phys.halfLambda;
+          if (rTrough > 0.02) {
+            const rtx = rTrough * pxPerMeterX;
+            const rty = rTrough * pxPerMeterY;
+            simCtx.setLineDash([3, 4]);
+            simCtx.lineWidth = 1;
+            simCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+
+            simCtx.beginPath();
+            simCtx.ellipse(pS1.px, pS1.py, rtx, rty, 0, 0, Math.PI * 2);
+            simCtx.stroke();
+
+            simCtx.beginPath();
+            simCtx.ellipse(pS2.px, pS2.py, rtx, rty, 0, 0, Math.PI * 2);
+            simCtx.stroke();
+          }
+        }
+        simCtx.restore();
+      }
+
+      // 4. 경로선 r1, r2 및 스피커 연결선
+      if (state.showPaths) {
+        simCtx.save();
+        // 스피커 간격 선
+        simCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        simCtx.lineWidth = 1.5;
+        simCtx.beginPath();
+        simCtx.moveTo(pS1.px, pS1.py);
+        simCtx.lineTo(pS2.px, pS2.py);
+        simCtx.stroke();
+
+        // S1 -> P 경로선
+        simCtx.setLineDash([6, 4]);
+        simCtx.lineWidth = 2;
+        simCtx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        simCtx.beginPath();
+        simCtx.moveTo(pS1.px, pS1.py);
+        simCtx.lineTo(pObs.px, pObs.py);
+        simCtx.stroke();
+
+        // S2 -> P 경로선
+        simCtx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+        simCtx.beginPath();
+        simCtx.moveTo(pS2.px, pS2.py);
+        simCtx.lineTo(pObs.px, pObs.py);
+        simCtx.stroke();
+        simCtx.restore();
+      }
+
+      // 5. 스피커 아이콘 S1, S2 그리기
+      drawSpeakerIcon(pS1.px, pS1.py, '#38bdf8');
+      drawSpeakerIcon(pS2.px, pS2.py, '#34d399');
+
+      // 6. 관찰자 아이콘 P 그리기 (진폭에 따른 음파 링 효과 포함)
+      drawObserverIcon(pObs.px, pObs.py, phys.relAmp, phys.status);
+
+      // 7. 캔버스 위 KaTeX 오버레이 위치 및 수식 업데이트
+      updateCanvasLabels(pS1, pS2, pObs, phys);
+
+      // 8. 우측 합성파 미니 그래프 그리기
+      drawWaveSuperposition(phys);
+    }
+
+    function drawSpeakerIcon(px, py, accentColor) {
+      simCtx.save();
+      simCtx.translate(px, py);
+
+      // 외곽 글로우
+      simCtx.beginPath();
+      simCtx.arc(0, 0, 14, 0, Math.PI * 2);
+      simCtx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      simCtx.fill();
+      simCtx.lineWidth = 2.5;
+      simCtx.strokeStyle = accentColor;
+      simCtx.stroke();
+
+      // 스피커 진동판 콘 표현
+      simCtx.beginPath();
+      simCtx.arc(0, 0, 6, 0, Math.PI * 2);
+      simCtx.fillStyle = accentColor;
+      simCtx.fill();
+      simCtx.restore();
+    }
+
+    function drawObserverIcon(px, py, relAmp, status) {
+      simCtx.save();
+      simCtx.translate(px, py);
+
+      // 소리 크기에 비례하는 파동 링
+      const pulseRadius = 15 + relAmp * 14 * (0.85 + 0.15 * Math.sin(state.phaseTime * Math.PI * 2));
+      simCtx.beginPath();
+      simCtx.arc(0, 0, pulseRadius, 0, Math.PI * 2);
+      if (status === 'constructive') {
+        simCtx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+      } else if (status === 'destructive') {
+        simCtx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+      } else {
+        simCtx.fillStyle = 'rgba(99, 102, 241, 0.22)';
+      }
+      simCtx.fill();
+
+      // 관찰자 중심 원
+      simCtx.beginPath();
+      simCtx.arc(0, 0, 12, 0, Math.PI * 2);
+      simCtx.fillStyle = '#fbbf24';
+      simCtx.fill();
+      simCtx.lineWidth = 2.5;
+      simCtx.strokeStyle = '#ffffff';
+      simCtx.stroke();
+
+      // 사람 머리·어깨 실루엣
+      simCtx.fillStyle = '#0f172a';
+      simCtx.beginPath();
+      simCtx.arc(0, -2.5, 3.2, 0, Math.PI * 2);
+      simCtx.fill();
+      simCtx.beginPath();
+      simCtx.arc(0, 5.5, 5.5, Math.PI, 0);
+      simCtx.fill();
+
+      simCtx.restore();
+    }
+
+    // 캔버스 위 KaTeX 오버레이 요소 동기화
+    function updateCanvasLabels(pS1, pS2, pObs, phys) {
+      const lblS1 = document.getElementById('label-s1');
+      const lblS2 = document.getElementById('label-s2');
+      const lblP  = document.getElementById('label-p');
+      const lblR1 = document.getElementById('label-r1');
+      const lblR2 = document.getElementById('label-r2');
+
+      lblS1.style.left = `${pS1.px}px`;
+      lblS1.style.top  = `${pS1.py + 26}px`;
+      renderMath(lblS1, `S_1`);
+
+      lblS2.style.left = `${pS2.px}px`;
+      lblS2.style.top  = `${pS2.py + 26}px`;
+      renderMath(lblS2, `S_2`);
+
+      // 관찰자 P 좌표 라벨 (상단 경계 넘침 방지)
+      const pOffsetY = pObs.py < 42 ? 28 : -26;
+      lblP.style.left = `${Math.min(Math.max(pObs.px, 55), canvasCssWidth - 55)}px`;
+      lblP.style.top  = `${pObs.py + pOffsetY}px`;
+      renderMath(lblP, `P(${state.x.toFixed(2)},\\, ${state.y.toFixed(2)})`);
+
+      if (state.showPaths) {
+        lblR1.style.opacity = '1';
+        lblR2.style.opacity = '1';
+        lblR1.style.left = `${(pS1.px + pObs.px) / 2 - 22}px`;
+        lblR1.style.top  = `${(pS1.py + pObs.py) / 2}px`;
+        renderMath(lblR1, `r_1=${phys.r1.toFixed(2)}\\text{m}`);
+
+        lblR2.style.left = `${(pS2.px + pObs.px) / 2 + 22}px`;
+        lblR2.style.top  = `${(pS2.py + pObs.py) / 2}px`;
+        renderMath(lblR2, `r_2=${phys.r2.toFixed(2)}\\text{m}`);
+      } else {
+        lblR1.style.opacity = '0';
+        lblR2.style.opacity = '0';
+      }
+    }
+
+    // 파동의 중첩 미니 그래프 렌더링
+    function drawWaveSuperposition(phys) {
+      const rect = waveSupCanvas.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (w <= 0 || h <= 0) return;
+
+      waveSupCtx.clearRect(0, 0, w, h);
+
+      const midY = h / 2;
+      // 중심선
+      waveSupCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      waveSupCtx.lineWidth = 1;
+      waveSupCtx.beginPath();
+      waveSupCtx.moveTo(0, midY);
+      waveSupCtx.lineTo(w, midY);
+      waveSupCtx.stroke();
+
+      const amp = h * 0.21;
+      const omegaT = state.phaseTime * Math.PI * 2;
+      const k1 = (2 * Math.PI * phys.r1) / phys.lambda;
+      const k2 = (2 * Math.PI * phys.r2) / phys.lambda;
+
+      // 파동 1 (S1에서 온 음파)
+      waveSupCtx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+      waveSupCtx.lineWidth = 1.3;
+      waveSupCtx.beginPath();
+      for (let px = 0; px <= w; px += 2) {
+        const theta = (px / w) * Math.PI * 4 - omegaT;
+        const y = midY - amp * Math.sin(theta - k1);
+        if (px === 0) waveSupCtx.moveTo(px, y);
+        else waveSupCtx.lineTo(px, y);
+      }
+      waveSupCtx.stroke();
+
+      // 파동 2 (S2에서 온 음파)
+      waveSupCtx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+      waveSupCtx.lineWidth = 1.3;
+      waveSupCtx.beginPath();
+      for (let px = 0; px <= w; px += 2) {
+        const theta = (px / w) * Math.PI * 4 - omegaT;
+        const y = midY - amp * Math.sin(theta - k2);
+        if (px === 0) waveSupCtx.moveTo(px, y);
+        else waveSupCtx.lineTo(px, y);
+      }
+      waveSupCtx.stroke();
+
+      // 합성파 (파동 1 + 파동 2)
+      waveSupCtx.strokeStyle = '#fbbf24';
+      waveSupCtx.lineWidth = 2.2;
+      waveSupCtx.beginPath();
+      for (let px = 0; px <= w; px += 2) {
+        const theta = (px / w) * Math.PI * 4 - omegaT;
+        const y1 = Math.sin(theta - k1);
+        const y2 = Math.sin(theta - k2);
+        const y = midY - amp * (y1 + y2);
+        if (px === 0) waveSupCtx.moveTo(px, y);
+        else waveSupCtx.lineTo(px, y);
+      }
+      waveSupCtx.stroke();
+    }
+
+    // 6. UI 및 KaTeX 수치 전면 동기화
+    function updateAllUI() {
+      const phys = computePhysics();
+
+      // 슬라이더 및 수치 표시 동기화 (KaTeX)
+      document.getElementById('slider-x').value = state.x.toFixed(2);
+      document.getElementById('slider-y').value = state.y.toFixed(2);
+      document.getElementById('slider-d').value = state.d.toFixed(2);
+      document.getElementById('slider-f').value = state.f;
+      document.getElementById('slider-v').value = state.v;
+
+      renderMath('disp-x', `${state.x >= 0 ? '+' : ''}${state.x.toFixed(2)}\\text{ m}`);
+      renderMath('disp-y', `${state.y.toFixed(2)}\\text{ m}`);
+      renderMath('disp-d', `${state.d.toFixed(2)}\\text{ m}`);
+      renderMath('disp-f', `${state.f}\\text{ Hz}`);
+      renderMath('disp-v', `${state.v}\\text{ m/s}`);
+
+      // 계측 보드 KaTeX 수식 업데이트
+      renderMath('val-lambda', `\\lambda = ${phys.lambda.toFixed(3)}\\text{ m}`);
+      renderMath('val-half-lambda', `\\frac{\\lambda}{2} = ${phys.halfLambda.toFixed(3)}\\text{ m}`);
+      renderMath('val-distances', `r_1 = ${phys.r1.toFixed(2)}\\text{ m}, \\; r_2 = ${phys.r2.toFixed(2)}\\text{ m}`);
+      renderMath('val-delta-r', `\\Delta r = ${phys.deltaR.toFixed(3)}\\text{ m} \\; (${phys.waveRatio.toFixed(2)}\\lambda)`);
+
+      // 진폭 게이지 및 퍼센트
+      const pct = Math.round(phys.relAmp * 100);
+      renderMath('val-amp-percent', `${pct}\\%`);
+      document.getElementById('amp-bar').style.width = `${pct}%`;
+
+      // 간섭 상태 배지 업데이트
+      const badge = document.getElementById('interference-badge');
+      if (phys.status === 'constructive') {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300';
+        badge.textContent = '보강 간섭 (소리 가장 큼)';
+      } else if (phys.status === 'destructive') {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 border border-sky-300';
+        badge.textContent = '상쇄 간섭 (소리 가장 작음)';
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200';
+        badge.textContent = '중간 간섭 (소리 변화 중)';
+      }
+
+      // 오디오 음량 즉시 반영
+      SoundEngine.updateSound();
+    }
+
+    function updateAudioButtonUI() {
+      const btn = document.getElementById('btn-audio');
+      const icon = document.getElementById('audio-icon');
+      const text = document.getElementById('audio-text');
+
+      if (state.isAudioOn) {
+        btn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all shadow-xs bg-amber-500 text-slate-950 hover:bg-amber-400 border border-amber-600 cursor-pointer';
+        icon.textContent = '🔊';
+        text.textContent = '소리 켜짐';
+      } else {
+        btn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all shadow-xs bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 cursor-pointer';
+        icon.textContent = '🔇';
+        text.textContent = '소리 켜기';
+      }
+    }
+
+    // 7. 이벤트 리스너 및 인터랙션 설정
+    function setupEvents() {
+      // 슬라이더 입력
+      document.getElementById('slider-x').addEventListener('input', (e) => {
+        state.x = parseFloat(e.target.value);
+        updateAllUI();
+      });
+
+      document.getElementById('slider-y').addEventListener('input', (e) => {
+        state.y = parseFloat(e.target.value);
+        updateAllUI();
+      });
+
+      document.getElementById('slider-d').addEventListener('input', (e) => {
+        state.d = parseFloat(e.target.value);
+        state.heatmapDirty = true;
+        updateAllUI();
+      });
+
+      document.getElementById('slider-f').addEventListener('input', (e) => {
+        state.f = parseInt(e.target.value, 10);
+        state.heatmapDirty = true;
+        updateAllUI();
+      });
+
+      document.getElementById('slider-v').addEventListener('input', (e) => {
+        state.v = parseInt(e.target.value, 10);
+        state.heatmapDirty = true;
+        updateAllUI();
+      });
+
+      // x 미세 이동 버튼 (±0.01m)
+      document.getElementById('btn-x-minus').addEventListener('click', () => {
+        state.x = Math.max(-2.00, +(state.x - 0.01).toFixed(2));
+        updateAllUI();
+      });
+      document.getElementById('btn-x-plus').addEventListener('click', () => {
+        state.x = Math.min(2.00, +(state.x + 0.01).toFixed(2));
+        updateAllUI();
+      });
+
+      // 시각화 레이어 및 모드 체크박스
+      document.getElementById('chk-wavefronts').addEventListener('change', (e) => {
+        state.showWavefronts = e.target.checked;
+      });
+      document.getElementById('chk-heatmap').addEventListener('change', (e) => {
+        state.showHeatmap = e.target.checked;
+      });
+      document.getElementById('chk-paths').addEventListener('change', (e) => {
+        state.showPaths = e.target.checked;
+      });
+      document.getElementById('chk-lock-y').addEventListener('change', (e) => {
+        state.lockY = e.target.checked;
+      });
+
+      // 상단 제어 버튼
+      document.getElementById('btn-audio').addEventListener('click', () => {
+        SoundEngine.toggle();
+      });
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        document.getElementById('play-icon').textContent = state.isPlaying ? '⏸' : '▶';
+        document.getElementById('play-text').textContent = state.isPlaying ? '일시정지' : '재생';
+        SoundEngine.updateSound();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        applyPreset('default');
+      });
+
+      // 프리셋 버튼
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyPreset(btn.dataset.preset);
+        });
+      });
+
+      // 교과서 정리하기 토글
+      document.getElementById('btn-toggle-answer').addEventListener('click', (e) => {
+        const box = document.getElementById('answer-box');
+        const isHidden = box.classList.contains('hidden');
+        box.classList.toggle('hidden');
+        e.target.textContent = isHidden ? '탐구 결과 설명 숨기기' : '탐구 결과 설명 보기';
+      });
+
+      // 캔버스 마우스 & 터치 드래그로 관찰자 이동
+      let isDragging = false;
+
+      function handlePointerMove(clientX, clientY) {
+        const rect = simCanvas.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+        const { wx, wy } = screenToWorld(px, py);
+
+        state.x = Math.min(2.00, Math.max(-2.00, +wx.toFixed(2)));
+        if (!state.lockY) {
+          state.y = Math.min(2.40, Math.max(0.30, +wy.toFixed(2)));
+        }
+        updateAllUI();
+      }
+
+      simCanvas.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        handlePointerMove(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        handlePointerMove(e.clientX, e.clientY);
+      });
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+
+      simCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          isDragging = true;
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+      simCanvas.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length === 0) return;
+        e.preventDefault();
+        handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+      window.addEventListener('touchend', () => {
+        isDragging = false;
+      });
+
+      // 키보드 좌우 방향키 미세 이동 지원
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          state.x = Math.max(-2.00, +(state.x - 0.01).toFixed(2));
+          updateAllUI();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          state.x = Math.min(2.00, +(state.x + 0.01).toFixed(2));
+          updateAllUI();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        resizeCanvases();
+        drawSimulation();
+      });
+    }
+
+    function applyPreset(type) {
+      if (type === 'default') {
+        state.d = 1.00;
+        state.f = 680;
+        state.v = 340;
+        state.x = 0.00;
+        state.y = 1.00;
+      } else if (type === 'high-freq') {
+        state.d = 1.00;
+        state.f = 1360; // 파장 0.25m로 감소 -> 간섭 무늬 조밀해짐
+        state.v = 340;
+        state.x = 0.00;
+        state.y = 1.00;
+      } else if (type === 'wide-d') {
+        state.d = 2.00; // 스피커 간격 2배 -> 간섭 무늬 조밀해짐
+        state.f = 680;
+        state.v = 340;
+        state.x = 0.00;
+        state.y = 1.00;
+      }
+      state.heatmapDirty = true;
+      updateAllUI();
+    }
+
+    // 8. 메인 애니메이션 루프 (60fps)
+    let lastTimestamp = 0;
+    function animateLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+
+      if (state.isPlaying) {
+        // 시각적 파동 진행 속도 (실제 음파는 너무 빠르므로 관찰하기 좋은 속도로 스케일링)
+        const visualFreq = 1.6 + (state.f / 1000) * 1.2;
+        state.phaseTime += dt * visualFreq;
+      }
+
+      drawSimulation();
+      requestAnimationFrame(animateLoop);
+    }
+
+    // 9. 페이지 로드 초기화
+    window.addEventListener('load', () => {
+      // 정적 본문 내 모든 $...$ 수식 KaTeX 일괄 렌더링
+      if (window.renderMathInElement) {
+        window.renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+
+      resizeCanvases();
+      setupEvents();
+      updateAllUI();
+      requestAnimationFrame(animateLoop);
+    });
+  </script>
+</body>
+</html>
